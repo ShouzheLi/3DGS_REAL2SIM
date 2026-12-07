@@ -1,12 +1,20 @@
 # 3DGS_REAL2SIM
 
+## 最新结果 · 看清纸盒条码
+
+同一组留出机位，平均 PSNR 从 28.87 提高到 35.42 dB。下排放大了同一个标签，依次为仿真真值、原模型、新版和新版误差。
+
+![训练结果与真值逐像素对照](docs/media/surface-comparison.png)
+
+[图文与复现](docs/M1-M2.md) · [新版环绕视频](docs/media/surface-orbit.mp4)
+
 ## 自己训练一次 3DGS · 纸盒重建
 
 从同一批 350 个高斯出发，用 Blender 采集的 35 张图训练，预留连续 5 个视角测试。增密组最终达到 1,600 个高斯，测试视角平均 PSNR 从固定数量组的 25.65 dB 提高到 28.87 dB。下图播放的是同一个留出机位的训练过程。
 
 ![留出视角上的 3DGS 训练过程](docs/media/training.gif)
 
-[图文实验报告 · 从 P1 的一个像素到仿真纸盒训练](docs/M1-M2.md) · [训练视频](docs/media/training.mp4) · [最终模型 360° 环绕对照](docs/media/orbit.mp4) · [里程碑](ROADMAP.md)
+[图文实验报告 · 从 P1 的一个像素到仿真纸盒训练](docs/M1-M2.md) · [训练视频](docs/media/training.mp4) · [原版模型 360° 环绕对照](docs/media/orbit.mp4) · [里程碑](ROADMAP.md)
 
 ## 资料
 
