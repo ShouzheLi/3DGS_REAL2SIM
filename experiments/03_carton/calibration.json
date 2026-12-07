@@ -1,0 +1,6 @@
+{
+  "cameras": 40,
+  "corners_per_view": 8,
+  "max_error_px": 2.648171868656165e-05,
+  "oracle": "Blender world_to_camera_view"
+}

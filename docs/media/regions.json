@@ -1,0 +1,16 @@
+{
+  "printed_label": {
+    "pixels": 2077,
+    "mean_abs_8bit": {
+      "fixed": 31.073384332754372,
+      "dense": 18.46559565996158
+    }
+  },
+  "lower_front_edge": {
+    "pixels": 481,
+    "mean_abs_8bit": {
+      "fixed": 13.918060986828847,
+      "dense": 15.198953367825226
+    }
+  }
+}
