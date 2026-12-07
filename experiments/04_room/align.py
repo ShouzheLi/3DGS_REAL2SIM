@@ -1,9 +1,11 @@
 """Estimate three scan-relative phone poses using labeled fixed landmarks."""
+import hashlib
 import json
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+from pxr import Usd
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'01_shape'))
@@ -55,36 +57,46 @@ def residual(u):
 start=np.r_[500,np.tile(np.r_[eye,Rotation.from_matrix(basis).as_rotvec()],3)]
 sol=least_squares(residual,start,loss='soft_l1',f_scale=2,max_nfev=300)
 f=sol.x[0]
-rows=gs.read_room(Path(sys.argv[1]))
+archive = "20261202_g2_bottle_v1"
+asset = (Path(sys.argv[1]) if len(sys.argv) > 1 else
+         here.parents[2] / "Real2Sim-GPT6/experiments/meeting_room_g2/archives" /
+         archive / "opaque_detail/room_detail.usdc")
+digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+if digest != "35c8495d6d324c27882efac88f9d00f18eff9a38a67701e0339571d7ea8f37de":
+    raise ValueError("M3 expects the archived glass-optimized room_detail.usdc")
+stage = Usd.Stage.Open(str(asset))
+scan = stage.GetPrimAtPath("/Room/Scan")
+def attribute(name):
+    return np.asarray(scan.GetAttribute(name).Get())
+positions = attribute("positions")
+opacity = np.clip(attribute("opacities"), 1e-7, 1-1e-7)
+# Vt exposes quaternions as xyzw in its NumPy buffer; the CPU rasterizer expects wxyz.
+rows = np.column_stack((positions, attribute("radiance:sphericalHarmonicsCoefficients"),
+                        np.log(opacity / (1-opacity)), np.log(attribute("scales")),
+                        attribute("orientations")[:, [3,0,1,2]]))
+assert np.isfinite(rows).all()
 gs.WIDTH,gs.HEIGHT,gs.FOCAL=w,h,f
-sheet=Image.new('RGB',(3*w,3*(h+40)),'#182431')
+sheet=Image.new('RGB',(2*w,3*(h+40)),'#182431')
 d=ImageDraw.Draw(sheet)
 font=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',23)
-report={'working_resolution':[w,h],'source_resolution':[6048,8064],'focal_px':f,'views':{}}
+report={'asset':{'archive':archive,'file':asset.name,'sha256':digest,'gaussians':len(rows)},'working_resolution':[w,h],'source_resolution':[6048,8064],'focal_px':f,'views':{}}
 for i,(name,p) in enumerate(zip(names,sol.x[1:].reshape(3,6))):
     R=Rotation.from_rotvec(p[3:]).as_matrix()
     centers=(rows[:,:3]-p[:3])@R.T
     sim=Image.fromarray(gs.render(rows,centers,R,np.argsort(centers[:,2],kind='stable'),False))
     real=Image.open(out/(name+'.jpg')).resize((w,h),Image.Resampling.LANCZOS)
-    overlay=Image.blend(real,sim,.5)
     uv=project(p,f)
     info={'eye':p[:3].tolist(),'world_to_camera_rotation':R.tolist(),'points':{}}
     for k,m in enumerate(marks):
         point=m[5+i]
         if point is None: continue
         info['points'][m[0]]={'role':m[1],'scan_xyz':xyz[k].tolist(),'photo':point,'projected':uv[k].tolist(),'error_px':float(np.linalg.norm(uv[k]-point))}
-        if m[1]=='check':
-            dr=ImageDraw.Draw(overlay)
-            for loc,color in [(point,'#00ff9a'),(uv[k],'#ff4080')]:
-                x,y=loc;dr.ellipse((x-3,y-3,x+3,y+3),outline=color,width=2)
     report['views'][name]=info
     sim.save(out/(name+'-render.png'))
-    overlay.save(out/(name+'-overlay.jpg'),quality=94)
-    for j,(im,title) in enumerate(zip((real,sim,overlay),('实拍','P1 高斯渲染','50% 叠图 · 绿为实拍核验点'))):
+    for j,(im,title) in enumerate(zip((real,sim),('实拍','玻璃优化版 · 高斯渲染'))):
         x=j*w;y=i*(h+40)
         sheet.paste(im,(x,y+40));d.text((x+10,y+3),['右','中','左'][i]+'  /  '+title,font=font,fill='white')
-sheet.thumbnail((1008,1424))
-sheet.save(out/'comparison.jpg',quality=92)
+sheet.save(out/'comparison-glass.jpg',quality=92)
 (out/'registration.json').write_text(json.dumps(report,indent=2))
 for n,v in report['views'].items():
  print(n,[(k,round(x['error_px'],1)) for k,x in v['points'].items()])

@@ -1,4 +1,10 @@
 {
+  "asset": {
+    "archive": "20261202_g2_bottle_v1",
+    "file": "room_detail.usdc",
+    "sha256": "35c8495d6d324c27882efac88f9d00f18eff9a38a67701e0339571d7ea8f37de",
+    "gaussians": 958208
+  },
   "working_resolution": [
     504,
     672
